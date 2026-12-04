@@ -7,7 +7,10 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
-
+use App\Models\User;
+use App\Models\Course;
+use Illuminate\Support\Facades\Gate;
+use App\Models\Student;
 class AppServiceProvider extends ServiceProvider
 {
     /**
@@ -21,10 +24,15 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Bootstrap any application services.
      */
-    public function boot(): void
-    {
-        $this->configureDefaults();
-    }
+public function boot(): void
+{
+    $this->configureDefaults();
+
+Gate::define('manage-student', function (User $user, Student $student) {
+    return $user->role === 'admin'
+        || $user->id === $student->user_id;
+});
+}
 
     /**
      * Configure default behaviors for production-ready applications.
