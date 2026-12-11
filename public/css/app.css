@@ -1,7 +1,6 @@
+@import "tailwindcss";
+@source "../views/**/*.blade.php";
 
-/* ========================================
-   THEME: BLUE + GREEN
-======================================== */
 
 :root {
     --navy: #123B5D;
