@@ -10,14 +10,68 @@ use Illuminate\Validation\Rule;
 
 class StudentController extends Controller
 {
-    public function index(Request $request)
+    public function index()
     {
-        $query = $request->user()->role === 'admin'
-            ? Student::query()
-            : $request->user()->students();
+        return view('students.index');
+    }
 
-        return view('students.index', [
-            'students' => $query->with(['course', 'user'])->latest()->get(),
+    public function data(Request $request)
+    {
+        $search = $request->input('search', '');
+
+        $page = max(1, (int) $request->input('page', 1));
+
+        $perPage = 10;
+
+        $user = $request->user();
+
+        $query = $user->role === 'admin'
+            ? Student::query()
+            : $user->students();
+
+        $query->with([
+            'course:id,name',
+            'user:id,name'
+        ]);
+
+        if ($search !== '') {
+
+            $query->where(function ($builder) use ($search) {
+
+                $builder->where('name', 'like', '%' . $search . '%')
+                    ->orWhere('email', 'like', '%' . $search . '%')
+                    ->orWhere('phone', 'like', '%' . $search . '%');
+
+            });
+
+        }
+
+        $totalStudents = $query->count();
+
+        $lastPage = max(1, (int) ceil($totalStudents / $perPage));
+
+        $page = min($page, $lastPage);
+
+        $students = $query
+            ->select([
+                'id',
+                'user_id',
+                'name',
+                'email',
+                'phone',
+                'date_of_birth',
+                'course_id'
+            ])
+            ->latest()
+            ->skip(($page - 1) * $perPage)
+            ->take($perPage)
+            ->get();
+
+        return response()->json([
+            'students' => $students,
+            'current_page' => $page,
+            'last_page' => $lastPage,
+            'total' => $totalStudents
         ]);
     }
 
@@ -99,15 +153,20 @@ class StudentController extends Controller
 
         return [
             'name' => 'required|string|max:255',
+
             'email' => [
                 'required',
                 'email',
                 'max:255',
                 Rule::unique('students', 'email')->ignore($student?->id),
             ],
+
             'phone' => 'required|string|max:20',
+
             'address' => 'nullable|string|max:500',
+
             'date_of_birth' => 'nullable|date',
+
             'course_id' => ['required', 'integer', $courseExists],
         ];
     }

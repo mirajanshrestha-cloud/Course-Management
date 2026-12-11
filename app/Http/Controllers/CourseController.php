@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Course;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\Support\Facades\Gate;
 
 class CourseController extends Controller
 {
@@ -16,6 +15,34 @@ class CourseController extends Controller
             : $request->user()->courses()->latest()->get();
 
         return view('courses.index', compact('courses'));
+    }
+
+    public function search(Request $request)
+    {
+        $search = $request->input('search', '');
+
+        $user = $request->user();
+
+        $query = $user->role === 'admin'
+            ? Course::query()
+            : $user->courses();
+
+        $courses = $query
+            ->where('name', 'like', '%' . $search . '%')
+            ->select([
+                'id',
+                'user_id',
+                'name',
+                'code',
+                'duration',
+                'fee',
+                'difficulty',
+                'is_active'
+            ])
+            ->latest()
+            ->get();
+
+        return response()->json($courses);
     }
 
     public function create(Request $request)
